@@ -1,0 +1,43 @@
+name: Build ArtivaExplorerDevShell2
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract zip to temp build folder
+        run: |
+          mkdir -p "${{ runner.temp }}/artiva_build2"
+          unzip -q ArtivaExplorerDevShell2.zip -d "${{ runner.temp }}/artiva_build2"
+          ls -la "${{ runner.temp }}/artiva_build2"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: |
+          PROJECT_DIR="${{ runner.temp }}/artiva_build2"
+          cd "$PROJECT_DIR"
+          gradle :app:assembleDevDebug --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArtivaExplorerDevShell2-dev-apk
+          path: ${{ runner.temp }}/artiva_build2/app/build/outputs/apk/dev/debug/app-dev-debug.apk
+          if-no-files-found: error
